@@ -24,3 +24,16 @@ traces/
 .DS_Store
 Thumbs.db
 *.swp
+
+# browser profiles from the audit tooling
+tooling-profiles/
+profile-*/
+node_modules/
+js/
+pfsa/
+*.png
+# live session cookies — rotate often
+.tooling/cookie1.txt
+.tooling/cookie2.txt
+.tooling/state*.json
+.tooling/cookies.json
