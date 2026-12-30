@@ -1,0 +1,26 @@
+# foundry
+cache/
+out/
+broadcast/
+broadcast/*/dry-run/
+
+# secrets — RPC URLs carry API keys
+.env
+.env.*
+!.env.example
+
+# per-target checkouts live under src/ but keep their own history
+src/*/
+!src/.keep
+
+# notes stay, dumps don't
+*.log
+traces/
+.traces/
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp

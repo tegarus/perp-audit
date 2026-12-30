@@ -1,0 +1,19 @@
+[profile.default]
+src = "src"
+test = "test"
+libs = ["lib"]
+out = "out"
+cache_path = "cache"
+remappings_from = "remappings.txt"
+gas_reports = ["*"]
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+
+[profile.ci]
+fuzz = { runs = 1024 }
+invariant = { runs = 512, depth = 64 }
+verbosity = 2
+
+# fork settings are passed per run, not configured here — see scripts/fork.sh
+# RPC_URL comes from .env
