@@ -13,6 +13,26 @@ broadcast/*/dry-run/
 src/*/
 !src/.keep
 
+# subscriber data from live programs — sessions and account notes
+# tracked as *.example files, real ones stay local
+.tooling/cookies.json
+.tooling/cookie1.txt
+.tooling/cookie2.txt
+.tooling/state.json
+.tooling/state1.json
+.tooling/state2.json
+.tooling/creds.json
+
+# screenshots and scraped bundles — the findings carry their own evidence
+.tooling/shot-*.png
+.tooling/js/
+.tooling/pfsa/
+
+# local agent profiles and installed deps
+.tooling/profile-1/
+.tooling/profile-2/
+.tooling/node_modules/
+
 # notes stay, dumps don't
 *.log
 traces/

@@ -29,6 +29,7 @@ docs/<program>/     finished reports, one per finding
 test/poc/           Solidity PoCs (repository track only)
 test/invariant/     Solidity invariant tests (repository track only)
 .claude/skills/bounty-audit/   the skill this workspace runs on
+.tooling/           captures, sessions, screenshots — local only, gitignored
 ```
 
 ## Per-program setup
@@ -40,4 +41,8 @@ test/invariant/     Solidity invariant tests (repository track only)
 
 ## Publishing
 
-This repo is public. An active program without an NDA dips ok, but for NDA work use a separate private repo — a public note on a live finding lets someone else submit first.
+This repo is public. Captures stay local under `.tooling/` (gitignored); only notes, reports and the harness are committed. An active program without an NDA dips ok, but for NDA work use a separate private repo — a public note on a live finding lets someone else submit first.
+
+`.claude/skills/` is mostly vendored from upstream, with `bounty-audit` the only original
+skill. If a vendored skill is edited it stops matching `ATTRIBUTION.md` and the diff has to
+be recorded there.
