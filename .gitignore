@@ -24,3 +24,6 @@ traces/
 .DS_Store
 Thumbs.db
 *.swp
+
+# vendored third-party skills (MIT) — upstream: cloudflare/security-audit-skill, awarexone/Agentic-Bug-Hunter
+.tooling/vendor/
