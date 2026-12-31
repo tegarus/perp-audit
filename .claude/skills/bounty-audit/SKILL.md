@@ -12,6 +12,21 @@ description: Use when the user asks to audit a bug bounty target, hunt a program
 
 A program can have both (e.g. a web app plus an API). Do them as separate sessions; the evidence rules are different.
 
+## What this runs on
+
+Neither track needs anything beyond what the agent already has, with one exception.
+
+- **Repository track** needs [Foundry](https://book.getfoundry.sh/getting-started/installation)
+  (`foundryup`) and an RPC URL in `RPC_URL`. Both are the user's setup, not something this
+  skill installs. `scripts/fork.sh` and `scripts/fuzz.sh` call `forge` directly and read
+  `RPC_URL` from the environment; neither fetches anything over the network by itself. Say so
+  and stop if `forge` is missing rather than installing it silently.
+- **Black-box track** needs a proxy (Burp or Caido) and two accounts the user owns. No
+  tooling is bundled.
+
+Foundry forks are read-only — no transaction is ever sent to mainnet, so no funded key is
+needed to run a PoC.
+
 ## Evidence ladder
 
 Weakest to strongest. Do not write a report below rung 3 unless the program accepts theoretical impact.
