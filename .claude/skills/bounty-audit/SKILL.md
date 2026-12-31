@@ -1,6 +1,6 @@
 ---
 name: bounty-audit
-description: Structured bug bounty pass that runs on two tracks. Repository track for Solidity/perp targets (Foundry fork PoC, exhaustive search); black-box track for hosted web apps with no source (Burn, Caido, two accounts, broken access control first). Use when scoping a bounty program, mapping an app's roles and endpoints, hunting IDOR/BOLA, or turning a candidate into a reproducible report.
+description: Use when the user asks to audit a bug bounty target, hunt a program, scope a submission, or turn a candidate into a reproducible report. Two tracks — repository track for Solidity and perp DEX code (Foundry fork PoC, invariant harness, oracle/funding/liquidation classes), black-box track for hosted web apps (Burp or Caido, two owned accounts, object-level authz first). Triggers on "audit this contract", "hunt this program", "is this a finding", "write the report", IDOR, BOLA, tenant confusion, liquidation, oracle price.
 ---
 
 # Bounty Audit
@@ -12,15 +12,30 @@ description: Structured bug bounty pass that runs on two tracks. Repository trac
 
 A program can have both (e.g. a web app plus an API). Do them as separate sessions; the evidence rules are different.
 
+## What this runs on
+
+Neither track needs anything beyond what the agent already has, with one exception.
+
+- **Repository track** needs [Foundry](https://book.getfoundry.sh/getting-started/installation)
+  (`foundryup`) and an RPC URL in `RPC_URL`. Both are the user's setup, not something this
+  skill installs. `scripts/fork.sh` and `scripts/fuzz.sh` call `forge` directly and read
+  `RPC_URL` from the environment; neither fetches anything over the network by itself. Say so
+  and stop if `forge` is missing rather than installing it silently.
+- **Black-box track** needs a proxy (Burp or Caido) and two accounts the user owns. No
+  tooling is bundled.
+
+Foundry forks are read-only — no transaction is ever sent to mainnet, so no funded key is
+needed to run a PoC.
+
 ## Evidence ladder
 
 Weakest to strongest. Do not write a report below rung 3 unless the program accepts theoretical impact.
 
 1. Source read that looks wrong
-2. Request/response capture that reproduces
-3. Captured exploit with a second account showing cross-tenant impact
-4. Rung 3 plus a screenshot showing the state after
-5. Reproducible script or Foundry test the triager can run
+2. Reproduced by hand — the request that returns the wrong data, or the call that breaks the invariant
+3. The effect shown on a second party — another account's object, or a funded position turned liquidatable
+4. Rung 3 plus the state after — account B's object intact, the pool balance printed
+5. A test the triager runs themselves — clipped raw request plus steps, or a Foundry test that fails before the fix
 
 ## Policy first
 
