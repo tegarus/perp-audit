@@ -1,90 +1,64 @@
-# Cross-tenant contact resolution in the app's oneByOne update
+# Contacts sharing an identifier across workspaces are silently duplicated
 
-## Severity: proposed Low–Medium
+## Severity: proposed Low
 
-Checking against Omnisend's own API documentation, most of this is **documented behaviour**. What the app's internal endpoint adds is a response contract that hides which record it wrote to.
+Tested across the read path, the single-contact write path and the bulk import path. Everything holds up for the owning tenant; what does not hold up is that no surface tells a caller that the identifier it is using belongs to another workspace.
 
 ## Location
 
-`PUT /REST/oneByOne/v1/update` on `app.omnisend.com`
+`POST /REST/oneByOne/v1/add`, `PUT /REST/oneByOne/v1/update`, `REST/fileImport/v1/imports/*` on `app.omnisend.com`
 
-## What the docs already promise
+## What the docs promise
 
-From the authoritative v5 and v2026-03-15 "sync contacts" guide:
+From the v5 / v2026-03-15 "sync contacts" guide:
 
 > Two contacts cannot share same identifier. If you try to update a contact with an identifier that already exists for another contact, the system will ignore the identifier.
 
-So an identifier already living in another tenant being ignored is **by design**. A report that only says "the identifier of another account was accepted" will likely be closed as working-as-intended.
-
-## What the docs also say that the endpoint does not do
-
 > Use the `PATCH /contacts/{contactId}` endpoint to update an existing contact.
 
-Two gaps against that:
+If the contract were kept fully, an identifier already present in another tenant would resolve to that contact. It does not, and nothing says so.
 
-1. `PATCH` against the internal endpoint returns 404 (`page not found`). Only `PUT` is wired.
-2. The endpoint does not use `contactId` as the update target. It requires an `email` or `phone` (`at least one identifier (email or phone) is required`) and treats the body `id`/`contactID` as advisory.
+## The observable behaviour
 
-## The observable defect
+All pairs are two workspaces the tester owns.
 
-Sending `contactID` belonging to another workspace together with a matching identifier:
+| Call | Response | What actually happened |
+| --- | --- | --- |
+| `add` with an address living in the other workspace | `200`, new `contactID`, `dupIdentifiers: null` | third silent duplicate created |
+| `add` with the same address twice, same workspace | `200`, existing `contactID`, `dupIdentifiers: null` | correctly deduped, still no signal |
+| `update` with the other workspace's `contactID` + address | `200`, **different** `contactID` | local copy, victim row untouched |
+| bulk import, `existingContactOption: updateAll`, address in the other workspace | `200 success` | no local record, victim row untouched, no message |
+| `startImport` / `finalize` with another tenant's `importID` | `403` / `500` | handled, but 500 not 404 |
 
-- returns `200 {"data":{"success":true,...}}`
-- but the returned `contactID` is a **new, different** id
-- the victim tenant's row is untouched, byte-identical before and after
-- a copy of the victim contact is created in the caller's workspace
-- the caller's own audience now lists the victim's email and subscription state
-
-The success signal and the write target disagree. Anyone driving this endpoint from `contactID` — the way the documented `PATCH /contacts/{contactId}` implies — updates a different record than the one they addressed, and gets no indication of it.
-
-
-## Enumeration: add is silent about existing contacts
-
-`POST /REST/oneByOne/v1/add` with any identifier answers `200` with `dupIdentifiers: null`:
-
-```
-POST /REST/oneByOne/v1/add {"email":"probe-xyz@example.com"}
--> 200 {"data":{"success":true,"contactID":"6b35aedc183ec88080363413","dupIdentifiers":null}}
-```
-
-`dupIdentifiers` only fills when the identifier duplicates inside the caller's own workspace. If it belongs to another workspace the field is `null` and a local record is made. That is the documented design, but it means the endpoint never tells a caller that the address it should perhaps share state with lives elsewhere.
+The bulk path is the worst case: the UI asks "What do you want to do with repeating contacts?" and offers "Update subscription status and contacts' properties" as the default. For an address that is only repeating **elsewhere**, that update is a no-op with a success answer.
 
 ## Impact
 
-- Silent, wrong-target write scoped to the caller's own tenant
-- Enrichment: knowing only a contact's email exposes that contact's existence and consent state to another workspace
-- Bounded: the victim row does not change, so this is not a cross-tenant write
+- A merchant importing a list that overlaps another workspace ends up with contacts that look imported but never received the update. No error, no counter, no flag.
+- `update` keyed by `contactID` writes to a different record than the one addressed and reports success.
+- `dupIdentifiers` is the field that exists to report exactly this and stays `null` in every case.
+- No cross-tenant read or write: the owner's data is never altered.
 
 ## Reproduction
 
-Both accounts are self-owned test accounts.
-
-1. Workspace A creates `xmyar8iqi@example.com`, gets `contactID 6b3590ed8b8f103981093020`.
-2. Workspace A sets `firstName` to `V4`.
-3. Workspace B has no such contact — `GET /REST/contacts/v2/contacts?ids=6b3590ed8b8f103981093020` → `{"data":{"contacts":[]}}`.
-4. Workspace B sends:
-   ```
-   PUT /REST/oneByOne/v1/update
-   {"contactID":"6b3590ed8b8f103981093020","email":"xmyar8iqi@example.com","firstName":"CROSS-WRITE"}
-   ```
-5. Response `200 {"data":{"success":true,"contactID":"6b3590ee22544c883e2ec07f"}}` — different id.
-6. Workspace B's list now contains `6b3590ee…` with the victim email, `status: unsubscribed`.
-7. Workspace A still reads `firstName = V4`.
+1. Workspace A: `add x@example.com` → contact `…919e`, `firstName ORIGINAL`.
+2. Workspace B (no such contact): `add x@example.com` → `200`, contact `…b75d`, `dupIdentifiers: null`.
+3. Workspace B: import `email,firstName` with that row, `existingContactOption: updateAll` → `200 success`.
+4. Workspace A still reads `firstName = ORIGINAL`. Workspace B has no contact with that address afterwards.
 
 ## Mitigation
 
-- Wire `PATCH` and resolve the target by `{contactId}` so the documented contract holds.
-- Return the resolved id in a distinguishable field, or add a `created: true` flag when the identifier was ignored and a local copy was generalised.
-- Document that the internal endpoint is upsert-by-identifier, not update-by-id.
+- Populate `dupIdentifiers` when the identifier resolves outside the caller's workspace, and say which workspace holds it.
+- In the bulk importer, count and display "repeating in another workspace" separately from "repeating here", or process those rows as inserts when the user selected an update strategy.
+- Return `404` rather than `500` for an `importID` outside the caller's workspace.
 
 ## Honest assessment for triage
 
-- Not a read IDOR: `GET contacts/{id}`, `timeline/{id}`, `exports/download/{id}`, `segments/copy` and `PUT sessions/current` all correctly 404 or 403 across tenants.
-- This is the only divergence found in the write path.
-- Expect pushback that it is documented. The defensible part is the `contactID` being accepted-but-ignored with a 200 that points elsewhere.
+- Everything here is consistent with the documented "identifier ignored" rule, so a report framed as cross-tenant leakage will be closed.
+- The defensible part is that the surfaces that promise an update stay silent when the update does not happen.
+- Severity is Low. No data crossing, only a false success.
 
 ## Evidence
 
-- Both workspaces are self-owned, created during this pass
-- Before/after reads of the victim row are identical
-- The attacker's list afterwards carries the victim email
+- Both workspaces self-owned; contact `6b35b6ef8b8f10398109919e`, import `6b35b78451952cdf27030bf5`
+- Victim row byte-identical across all steps
