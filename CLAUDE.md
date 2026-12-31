@@ -1,55 +1,43 @@
-# Perp Audit Workspace
+# Bounty Audit Workspace
 
 ## Context
 
-This repo is a working space for perp DEX bug bounty (Immunefi / Cantina / Code4rena). The only result that counts is a critical or high finding backed by an executable PoC.
+Working space for bug bounty programs. Two tracks: repository / Solidity (Foundry, fork PoC) and hosted web app (black-box, capture + two accounts).
+
+**The current target is a web app, so the Solidity side is dormant.** The harness stays because the next target may be a protocol again.
 
 ## Hard rules
 
+- **Policy first.** Read the program's policy end to end and write the scope to `notes/<program>/scope.md` before touching the target. Anything not in that file gets checked against the policy.
 - Never send a transaction to mainnet. Always `--fork-url` or anvil.
-- Every claim needs a Foundry PoC that fails before the fix and passes after.
-- Without a trace, a `cast` call, or a log line, the claim is a hypothesis, not a finding.
-- Check `KNOWN_ISSUES.md` and the public reports first.
+- Every claim needs evidence: a captured request with a second-account delta for web, a failing-then-passing Foundry test for Solidity. No capture, no finding.
+- Only test on accounts you own.
 - Severity is the human's decision. The model proposes, the human settles.
-
-## Commands
-
-| What | Command |
-| --- | --- |
-| Build | `forge build` |
-| Test | `forge test -vvv` |
-| Forked run | `./scripts/fork.sh <RPC> <BLOCK>` (copied from `.claude/skills/perp-audit/scripts/`) |
-| Invariant fuzz | `forge test --match-path 'test/invariant/*' --invariant` |
-
-## Conventions
-
-- PoC at `test/poc/<BugClass>_<id>.t.sol`
-- Test name: `test_exploit_<short>`
-- Every PoC asserts at least one of: pool balance drops, attacker profit > 0, invariant break, healthy position becomes liquidatable
-- Reports follow `.claude/skills/perp-audit/templates/report.md`
 
 ## Working style
 
-- Recon and the invariant map come before any detailed logic read. Write them to `notes/`.
-- One bug class per session.
-- When a candidate appears, write its invariant first, then go find the way to break it.
+- One program per session, one bug class per pass.
+- Map the features and roles before probing. The endpoints where a role is blocked are the ones worth testing.
+- Impact sentence first in every write-up.
+- Recon and role maps are written during the pass, not after it.
 
 ## Layout
 
 ```
-notes/          recon map, invariant list, hunt log
-src/            target sources (vendored or symlinked per target)
-test/poc/       one file per finding
-test/invariant/ handlers and invariant tests
-docs/           finished reports, one per finding
-.claude/skills/perp-audit/   the skill this workspace runs on
+notes/<program>/    scope, feature map, role map, hunt log
+docs/<program>/     finished reports, one per finding
+test/poc/           Solidity PoCs (repository track only)
+test/invariant/     Solidity invariant tests (repository track only)
+.claude/skills/bounty-audit/   the skill this workspace runs on
 ```
 
-## Per-target setup
+## Per-program setup
 
-Keep one checkout per target, don't reuse `src/` across targets.
+1. `notes/<program>/scope.md` from the policy — in-scope hosts, out-of-scope classes, testing rules, payout scale.
+2. Two self-owned accounts, one restricted role.
+3. Proxy (Burp or Caido) on and browser pointed at it before the first request.
+4. Then `features.md`, then `roles.md`, then hunt.
 
-1. Clone the target into `src/<target>/` at the reviewed commit and record the commit hash in `notes/recon.md`.
-2. Point `foundry.toml` `src` at it, or symlink the files in.
-3. Fork at a recent block, pin it in the PoC comment.
-4. `RPC_URL` goes in `.env` — never commit it.
+## Publishing
+
+This repo is public. An active program without an NDA dips ok, but for NDA work use a separate private repo — a public note on a live finding lets someone else submit first.
