@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-The skills under `.claude/skills/` are not all original work. `bounty-audit` is
-original to this repo and covered by the licence above. The rest are vendored
-from upstream projects under their own licences — see `ATTRIBUTION.md`, which a
-copy or redistribution of those skills must carry.

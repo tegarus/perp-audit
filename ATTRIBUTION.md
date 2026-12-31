@@ -1,5 +1,9 @@
 # Attribution
 
+`LICENSE` covers the original work in this repo: `bounty-audit` and everything
+outside `.claude/skills/`. It is plain MIT so GitHub and the marketplace both
+detect it — the notes that used to sit under it live here instead.
+
 Not everything in `.claude/skills/` is original. Only `bounty-audit` is, and it is
 the only skill the listing on Agensi sells. Everything else is a verbatim copy
 from upstream, kept so the marketplace build runs the same setup as the working
