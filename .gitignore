@@ -38,6 +38,13 @@ src/*/
 traces/
 .traces/
 
+# per-program notes are the working state of whoever is mid-pass on a live
+# program — kept local, so an unpublished finding is not visible to another
+# hunter and a clone is not left with half-filled templates. Finished reports
+# under docs/ are still committed as the worked examples.
+notes/*/
+!notes/.keep
+
 # editor / OS
 .vscode/
 .idea/
